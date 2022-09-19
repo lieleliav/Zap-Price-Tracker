@@ -1,23 +1,34 @@
 <?php
     /**
         * Plugin Name: Zap Price Tracker for Woocommerce
-        * Description: Sets woocommerce products price by zap.co.il
+        * Description: Tracking zap.co.il products prices and sets them to the lowest price!
         * Version: 1.0.0
         * Author: LielXD
         * Text Domain: zap-price-tracker
     */
 ?>
-
 <?php
-    // Exit if accessed directly
     if(!defined('ABSPATH')) {
         exit;
     }
 ?>
-
 <?php
-    if(function_exists('acf_add_local_field_group')):
+    require_once(ABSPATH . 'wp-admin/includes/plugin.php');
+    
+    $dead = NULL;
+    if(!is_plugin_active('woocommerce/woocommerce.php')) {
+        $dead .= 'Plugin "Woocommerce" is not installed or active.<br>';
+    }
+    if(!is_plugin_active('advanced-custom-fields/acf.php')) {
+        $dead .= 'Plugin "Advanced Custom Fields" is not installed or active.';
+    }
 
+    if(isset($dead)) {
+        die($dead);
+        deactivate_plugins('/zap-price-tracker/zap-price-tracker.php');
+    }
+
+    if(function_exists('acf_add_local_field_group')) {
         acf_add_local_field_group(array(
             'key' => 'group_6325f923e9f8f',
             'title' => 'עדכון מחיר מוצרים לפי זאפ',
@@ -189,10 +200,8 @@
             'description' => 'עדכון מחיר לפי אתר zap.co.il',
             'show_in_rest' => 0,
         ));
-                    
-    endif;
+    }
 ?>
-
 <?php
     require_once 'simple_html_dom.php';
 
@@ -208,8 +217,6 @@
             if($checkbox !== 'false') {
                 $modelId = get_field('zap_model', $productId);
 
-                // if there is no model id set in the product publish section
-                // shouldn't happened but just in case.
                 if(!isset($modelId)) {
                     return;
                 }
