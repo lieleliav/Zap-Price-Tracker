@@ -9,7 +9,7 @@ This plugin gives Woocommerce websites the ability to change their products pric
 according to the site zap.co.il <strong>Automatically</strong>!
 
 ## How Can I Setup the plugin?
-First of all you need to make sure you have the [Requirements](##Requirements).
+First of all you need to make sure you have the [Requirements](#requirements).
 <br>
 <br>
 then you need to download the plugin from this github page as zip (green button called download..),
