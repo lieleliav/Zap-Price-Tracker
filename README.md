@@ -29,4 +29,4 @@ then everything should work fine.
 ## Requirements
 * [Wordpress](https://wordpress.org/)
 * [Woocommerce](https://wordpress.org/plugins/woocommerce/)
-* [Advanced Custom Fields](https://wordpress.org/plugins/advanced-custom-fields/) (maybe not it's in testing right now)
+* [Advanced Custom Fields](https://wordpress.org/plugins/advanced-custom-fields/)
