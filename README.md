@@ -1,2 +1,27 @@
-# Zap-Price-Tracker
-Zap Price Tracker it's a plugin for Wordpress and Woocommerce that sets the price of products as lowest on Zap.co.il
+# Zap Price Tracker
+#### Created By: LielXD
+<br>
+This is a plugin for <strong>Wordpress</strong> and <strong>Woocommerce</strong>.
+
+## What this plugin does?
+This plugin gives Woocommerce websites the ability to change their products price
+<br>
+according to the site zap.co.il <strong>Automatically</strong>!
+
+## How Can I Setup the plugin?
+First of all you need to make sure you have the [Requirements](##Requirements).
+<br>
+<br>
+then you need to download the plugin from this github page as zip (green button called download..),
+<br>
+after you download go to your admin panel at wordpress and enter the plugins section (just like adding any other plugin).
+<br>
+last thing is to upload the plugin as zip to the website.
+<br>
+<br>
+And that's it you have everything ready to work.
+
+## Requirements
+* [Wordpress](https://wordpress.org/)
+* [Woocommerce](https://wordpress.org/plugins/woocommerce/)
+* [Advanced Custom Fields](https://wordpress.org/plugins/advanced-custom-fields/) (maybe not it's in testing right now)
