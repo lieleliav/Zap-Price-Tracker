@@ -4,7 +4,7 @@
         * Description: Sets woocommerce products price by zap.co.il
         * Version: 1.0.0
         * Author: LielXD
-        * Text Domain: woo-zap-price-tracker
+        * Text Domain: zap-price-tracker
     */
 ?>
 
