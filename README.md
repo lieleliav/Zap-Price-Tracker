@@ -12,7 +12,7 @@ according to the site zap.co.il <strong>Automatically</strong>!
 First of all you need to make sure you have the [Requirements](#requirements).
 <br>
 <br>
-then you need to download the plugin from this github page as zip (green button called download..),
+then you need to download the plugin from <strong>releases page not as source code</strong>,
 <br>
 after you download go to your admin panel at wordpress and enter the plugins section (just like adding any other plugin).
 <br>
