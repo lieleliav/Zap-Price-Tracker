@@ -21,11 +21,6 @@ last thing is to upload the plugin as zip to the website.
 <br>
 And that's it you have everything ready to work.
 
-### Note
-if the wordpress says after installation that the plugin made error then just ignore it/refresh the page,
-<br>
-then everything should work fine.
-
 ## Requirements
 * [Wordpress](https://wordpress.org/)
 * [Woocommerce](https://wordpress.org/plugins/woocommerce/)
