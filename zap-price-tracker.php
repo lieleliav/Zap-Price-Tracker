@@ -17,15 +17,31 @@
     
     $dead = NULL;
     if(!is_plugin_active('woocommerce/woocommerce.php')) {
-        $dead .= 'Plugin "Woocommerce" is not installed or active.<br>';
+        $dead .= 'Plugin "<span>Woocommerce</span>" is not installed or active.<br>';
     }
     if(!is_plugin_active('advanced-custom-fields/acf.php')) {
-        $dead .= 'Plugin "Advanced Custom Fields" is not installed or active.';
+        $dead .= 'Plugin "<span>Advanced Custom Fields</span>" is not installed or active.';
     }
 
     if(isset($dead)) {
-        die($dead);
-        deactivate_plugins('/zap-price-tracker/zap-price-tracker.php');
+        ?>
+            <html>
+                <body>
+                    <style>
+                        * {
+                            font-family: sans-serif;
+                            margin: 0;
+                            padding: 0;
+                        }
+                        span {
+                            color: red;
+                        }
+                    </style>
+                    <h3><?php echo $dead; ?></h3>
+                </body>
+            </html>
+        <?php
+        die(deactivate_plugins('/zap-price-tracker/zap-price-tracker.php'));
     }
 
     if(function_exists('acf_add_local_field_group')) {
