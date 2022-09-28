@@ -221,9 +221,26 @@
 <?php
     require_once 'simple_html_dom.php';
 
-    setProductsPrices();
+    // Cron Job Time enter here every X time exist filter of time
+    // for custom one check https://developer.wordpress.org/plugins/cron/understanding-wp-cron-scheduling/
+    $timestamp = 'hourly';
+    $hookName = 'ZapPriceTracker_cron_hook';
 
-    function setProductsPrices() {
+    // Checking if Cron job exist but not at the timestamp we want!
+    $hook = wp_get_scheduled_event($hookName);
+    if(isset($hook) && $hook->schedule !== $timestamp) {
+        wp_clear_scheduled_hook($hookName);
+        wp_schedule_event(time(), $timestamp, $hookName);
+    }
+
+    if(!wp_next_scheduled($hookName)) {
+        wp_schedule_event(time(), $timestamp, $hookName);
+    }
+
+    // Cron Job Setup
+    add_action($hookName, 'UpdateProductsPriceByZap');
+    function UpdateProductsPriceByZap() {
+        sleep(10);
         $args = array( 'post_type' => 'product', 'posts_per_page' => -1 );
         $products = get_posts($args);
         foreach($products as $product) {
