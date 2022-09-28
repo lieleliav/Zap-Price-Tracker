@@ -3,10 +3,6 @@
 <br>
 This is a plugin for <strong>Wordpress</strong> and <strong>Woocommerce</strong>.
 
-## Update 1.1.0
-Added cron job for the function.
-Every 10 minutes the plugin will update the products.
-
 ** will add in the future the ability to set the cronjob timer!! **
 
 ## What this plugin does?
@@ -31,3 +27,8 @@ And that's it you have everything ready to work.
 * [Wordpress](https://wordpress.org/)
 * [Woocommerce](https://wordpress.org/plugins/woocommerce/)
 * [Advanced Custom Fields](https://wordpress.org/plugins/advanced-custom-fields/)
+
+# Updates
+## v1.1.0
+Added cron job for the function.
+Every 10 minutes the plugin will update the products.
