@@ -28,7 +28,7 @@ And that's it you have everything ready to work.
 
 # Updates
 ## v1.1.0
-Added cron job for the function.
+Added cron job for the function.<br>
 Every 10 minutes the plugin will update the products.
 
 ** will add in the future the ability to set the cronjob timer!! **
