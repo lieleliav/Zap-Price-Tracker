@@ -221,12 +221,20 @@
 <?php
     require_once 'simple_html_dom.php';
 
-    // Cron Job Time enter here every X time exist filter of time
-    // for custom one check https://developer.wordpress.org/plugins/cron/understanding-wp-cron-scheduling/
-    $timestamp = 'hourly';
-    $hookName = 'ZapPriceTracker_cron_hook';
+    // Custom filter timer for cron job for info check https://developer.wordpress.org/plugins/cron/understanding-wp-cron-scheduling/
+    add_filter( 'cron_schedules', 'ZapPriceTracker_add_cron_interval' );
+    function ZapPriceTracker_add_cron_interval($schedules) { 
+        $schedules['ZapPriceTracker_Timer'] = array(
+            'interval' => 600,
+            'display'  => esc_html__( 'כל 10 דקות' ), );
+        return $schedules;
+    }
+
+    // Set timestamp name as written in the custom or built in cron job
+    $timestamp = 'ZapPriceTracker_Timer';
 
     // Checking if Cron job exist but not at the timestamp we want!
+    $hookName = 'ZapPriceTracker_cron_hook';
     $hook = wp_get_scheduled_event($hookName);
     if(isset($hook) && $hook->schedule !== $timestamp) {
         wp_clear_scheduled_hook($hookName);
