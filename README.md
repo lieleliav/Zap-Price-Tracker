@@ -3,8 +3,6 @@
 <br>
 This is a plugin for <strong>Wordpress</strong> and <strong>Woocommerce</strong>.
 
-** will add in the future the ability to set the cronjob timer!! **
-
 ## What this plugin does?
 This plugin gives Woocommerce websites the ability to change their products price
 <br>
@@ -32,3 +30,5 @@ And that's it you have everything ready to work.
 ## v1.1.0
 Added cron job for the function.
 Every 10 minutes the plugin will update the products.
+
+** will add in the future the ability to set the cronjob timer!! **
