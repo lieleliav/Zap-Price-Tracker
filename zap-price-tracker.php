@@ -2,7 +2,7 @@
     /**
         * Plugin Name: Zap Price Tracker for Woocommerce
         * Description: Tracking zap.co.il products prices and sets them to the lowest price!
-        * Version: 1.0.0
+        * Version: 1.2.0
         * Author: LielXD
         * Text Domain: zap-price-tracker
     */
@@ -15,33 +15,23 @@
 <?php
     require_once(ABSPATH . 'wp-admin/includes/plugin.php');
     
-    $dead = NULL;
+    $dead = '';
     if(!is_plugin_active('woocommerce/woocommerce.php')) {
-        $dead .= 'Plugin "<span>Woocommerce</span>" is not installed or active.<br>';
+        if(empty($dead)) { $dead = 'הפלאגינים הבאים חייבים להיות מותקנים\מופעלים:<br>'; }
+        $dead .= '<strong>Woocommerce</strong><br>';
     }
     if(!is_plugin_active('advanced-custom-fields/acf.php')) {
-        $dead .= 'Plugin "<span>Advanced Custom Fields</span>" is not installed or active.';
+        if(empty($dead)) { $dead = 'הפלאגינים הבאים חייבים להיות מותקנים\מופעלים:<br>'; }
+        $dead .= '<strong>Advanced Custom Fields</strong>';
     }
-
-    if(isset($dead)) {
-        ?>
-            <html>
-                <body>
-                    <style>
-                        * {
-                            font-family: sans-serif;
-                            margin: 0;
-                            padding: 0;
-                        }
-                        span {
-                            color: red;
-                        }
-                    </style>
-                    <h3><?php echo $dead; ?></h3>
-                </body>
-            </html>
-        <?php
-        die(deactivate_plugins('/zap-price-tracker/zap-price-tracker.php'));
+    
+    if(isset($dead) && !empty($dead)) {
+        add_action('admin_notices', function() {
+            echo "<div class=\"notice notice-error is-dismissible\">
+                <p>".$GLOBALS['dead']."</p>
+            </div>";
+        });
+        deactivate_plugins('zap-price-tracker/zap-price-tracker.php');
     }
 
     if(function_exists('acf_add_local_field_group')) {
@@ -220,6 +210,7 @@
 ?>
 <?php
     require_once 'simple_html_dom.php';
+    set_time_limit(0);
 
     // Custom filter timer for cron job for info check https://developer.wordpress.org/plugins/cron/understanding-wp-cron-scheduling/
     add_filter( 'cron_schedules', 'ZapPriceTracker_add_cron_interval' );
@@ -248,28 +239,47 @@
     // Cron Job Setup
     add_action($hookName, 'UpdateProductsPriceByZap');
     function UpdateProductsPriceByZap() {
-        sleep(10);
         $args = array( 'post_type' => 'product', 'posts_per_page' => -1 );
         $products = get_posts($args);
-        foreach($products as $product) {
+        
+        // locating number of products already checked.
+        $option_name = 'ZapPriceTracker_Current';
+        if(!get_option($option_name)) {
+            add_option($option_name, 0);
+        }
+        
+        // setting up loop limits.
+        $loop_jump = 150;
+        $loop_until = get_option($option_name) + $loop_jump;
+        
+        for($key=get_option($option_name); $key<$loop_until; $key++) {
+            if($key > count($products)) {break;}
+            
+            $product = $products[$key];
+            if(!isset($product)) {continue;}
+            
             $productId = $product->ID;
+            
             $checkbox = get_field('zap_checkbox', $productId);
+            $modelId = get_field('zap_model', $productId);
+            
+            if(empty($modelId)) {
+                update_field('zap_checkbox', 'false', $productId);
+                continue;
+            }
 
-            if($checkbox !== 'false') {
-                $modelId = get_field('zap_model', $productId);
-
-                if(!isset($modelId)) {
-                    return;
-                }
-
+            if($checkbox !== 'false' && isset($modelId)) {
                 $page = file_get_html("https://www.zap.co.il/model.aspx?modelid=$modelId");
                 $productsDivs = $page->find('#div_RegularSale', 0);
                 $targetProduct = $productsDivs->find('[data-total-price]', 0);
+                if(!isset($targetProduct)) {continue;}
+                
                 $lowest_price = $targetProduct->getAttribute('data-total-price');
+                if(!isset($lowest_price) || empty($lowest_price)) {continue;}
 
                 $lowest_price = $lowest_price + get_field('zap_edit_price', $productId);
                 $isSale = get_post_meta($productId, '_sale_price', true);
-
+                
                 if(get_field('zap_price_min_checkbox', $productId) !== 'false') {
                     $minPrice = get_field('zap_price_min', $productId);
                     if($lowest_price <= $minPrice) {
@@ -277,7 +287,6 @@
                         if($isSale == null) {
                             update_post_meta($productId, '_price', $minPrice);
                         }
-                        return;
                     }
                 }
 
@@ -286,6 +295,12 @@
                     update_post_meta($productId, '_price', $lowest_price);
                 }
             }
+        }
+        
+        update_option($option_name, $loop_until);
+        
+        if(get_option($option_name) > count($products)) {
+            update_option($option_name, 0);
         }
     }
 ?>
