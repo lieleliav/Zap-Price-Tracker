@@ -32,3 +32,7 @@ Added cron job for the function.<br>
 Every 10 minutes the plugin will update the products.
 
 ** will add in the future the ability to set the cronjob timer!! **
+
+## v1.2.0
+* Replaced Plugin missing notification with admin_notices built in notification of wordpress
+* Limit loop execution causing request timeout for large amount of products!
