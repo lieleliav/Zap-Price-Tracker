@@ -27,9 +27,10 @@
     
     if(isset($dead) && !empty($dead)) {
         add_action('admin_notices', function() {
-            echo "<div class=\"notice notice-error is-dismissible\">
-                <p>".$GLOBALS['dead']."</p>
-            </div>";
+            echo '<div class="notice notice-error is-dismissible" style="display: grid;place-items: center;text-align: center;">
+                <h1 style="border-bottom: 0.2vh solid #333;">Zap Price Tracker</h1>
+                <p>'.$GLOBALS['dead'].'</p>
+            </div>';
         });
         deactivate_plugins('zap-price-tracker/zap-price-tracker.php');
     }
@@ -210,7 +211,6 @@
 ?>
 <?php
     require_once 'simple_html_dom.php';
-    set_time_limit(0);
 
     // Custom filter timer for cron job for info check https://developer.wordpress.org/plugins/cron/understanding-wp-cron-scheduling/
     add_filter( 'cron_schedules', 'ZapPriceTracker_add_cron_interval' );
@@ -239,6 +239,8 @@
     // Cron Job Setup
     add_action($hookName, 'UpdateProductsPriceByZap');
     function UpdateProductsPriceByZap() {
+        set_time_limit(0);
+        
         $args = array( 'post_type' => 'product', 'posts_per_page' => -1 );
         $products = get_posts($args);
         
@@ -249,7 +251,7 @@
         }
         
         // setting up loop limits.
-        $loop_jump = 150;
+        $loop_jump = 100;
         $loop_until = get_option($option_name) + $loop_jump;
         
         for($key=get_option($option_name); $key<$loop_until; $key++) {
@@ -271,6 +273,8 @@
             if($checkbox !== 'false' && isset($modelId)) {
                 $page = file_get_html("https://www.zap.co.il/model.aspx?modelid=$modelId");
                 $productsDivs = $page->find('#div_RegularSale', 0);
+                if(!isset($productsDivs)) {continue;}
+                
                 $targetProduct = $productsDivs->find('[data-total-price]', 0);
                 if(!isset($targetProduct)) {continue;}
                 
