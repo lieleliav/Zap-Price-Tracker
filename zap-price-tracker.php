@@ -2,7 +2,7 @@
     /**
         * Plugin Name: Zap Price Tracker for Woocommerce
         * Description: Tracking zap.co.il products prices and sets them to the lowest price!
-        * Version: 1.2.0
+        * Version: 1.2.8
         * Author: LielXD
         * Text Domain: zap-price-tracker
     */
@@ -250,6 +250,9 @@
             add_option($option_name, 0);
         }
         
+        // SiteId from Zap
+        $siteid = 8953;
+        
         // setting up loop limits.
         $loop_jump = 100;
         $loop_until = get_option($option_name) + $loop_jump;
@@ -275,8 +278,13 @@
                 $productsDivs = $page->find('#div_RegularSale', 0);
                 if(!isset($productsDivs)) {continue;}
                 
-                $targetProduct = $productsDivs->find('[data-total-price]', 0);
-                if(!isset($targetProduct)) {continue;}
+                $ZapProducts = $productsDivs->find('[data-total-price]');
+                if(!isset($ZapProducts) || count($ZapProducts) == 0) {continue;}
+                
+                $targetProduct = $ZapProducts[0];
+                if($targetProduct->getAttribute('data-siteid') == $siteid && isset($siteid) && $siteid != false) {
+                    $targetProduct = $ZapProducts[1];
+                }
                 
                 $lowest_price = $targetProduct->getAttribute('data-total-price');
                 if(!isset($lowest_price) || empty($lowest_price)) {continue;}
