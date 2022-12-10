@@ -36,3 +36,17 @@ Every 10 minutes the plugin will update the products.
 ## v1.2.0
 * Replaced Plugin missing notification with admin_notices built in notification of wordpress
 * Limit loop execution causing request timeout for large amount of products!
+
+# v1.2.8
+* Added check for store id of zap.
+this way it will always update by others store and not by your own shop that cause some problems!
+option called in main file:
+$siteid = false;
+## options
+"false" - meaning it will count your store as other stores.
+number of shop id by zap - will ignore your store and adjust the price to lowest store excluding yours.
+
+you can check your site id by going to
+https://www.zap.co.il/clientcard.aspx?siteid=8953
+
+the id number is 8953 in this case.
