@@ -1,0 +1,166 @@
+
+
+
+[
+    {
+        "key": "group_6325f923e9f8f",
+        "title": "עדכון מחיר מוצרים לפי זאפ",
+        "fields": [
+            {
+                "key": "field_6325f92cb73f7",
+                "label": "האם ברצונך שמחיר מוצר זה יתעדכן לפי אתר זאפ?",
+                "name": "zap_checkbox",
+                "type": "button_group",
+                "instructions": "בחר באפשרות זאת אם תרצה שמחיר המוצר יתעדכן לפי זאפ,<br>\r\nאם תרצה שהמחיר יישאר סטטי(לא ישתנה) אז השאר אפשרות זאת כבויה.",
+                "required": 1,
+                "conditional_logic": 0,
+                "wrapper": {
+                    "width": "",
+                    "class": "",
+                    "id": ""
+                },
+                "choices": {
+                    "false": "כבוי",
+                    "true": "דלוק"
+                },
+                "allow_null": 0,
+                "default_value": "",
+                "layout": "horizontal",
+                "return_format": "value"
+            },
+            {
+                "key": "field_632606b5d2315",
+                "label": "ציין מזהה מוצר מאתר zap.co.il",
+                "name": "zap_model",
+                "type": "text",
+                "instructions": "העתק לשדה זה את מזהה המוצר של זאפ,<br>\r\nלדוגמה:<br>\r\n<strong>943747<\/strong><br>\r\nתוכלו למצוא את זה בדף המוצר באתר זאפ במיקום הקישור, קישור לדוגמה:<br>\r\nhttps:\/\/www.zap.co.il\/model.aspx?modelid=<strong>943747<\/strong>",
+                "required": 1,
+                "conditional_logic": [
+                    [
+                        {
+                            "field": "field_6325f92cb73f7",
+                            "operator": "==",
+                            "value": "true"
+                        }
+                    ]
+                ],
+                "wrapper": {
+                    "width": "",
+                    "class": "",
+                    "id": ""
+                },
+                "default_value": "",
+                "placeholder": "מזהה מוצר",
+                "prepend": "",
+                "append": "",
+                "maxlength": ""
+            },
+            {
+                "key": "field_632625693b79a",
+                "label": "הוספה\\הורדה של המחיר",
+                "name": "zap_edit_price",
+                "type": "number",
+                "instructions": "הוספה\\הורדה למחיר הנמוך ביותר מזאפ לדוגמה אם מוצר מסוים עולה 100₪ והערך כאן יהיה 10₪ אז המחיר הסופי יהיה 110₪<br>\r\nאותו דבר גם לגבי הורדה אם המחיר 100₪ והערך כאן יהיה -30₪ אז המחיר הסופי יהיה 70₪.<br>\r\nאם ערך זה יהיה נמוך מהמחיר אז המוצר יהיה <strong>חינמי<\/strong>!\r\n<br>\r\n<strong>השאר ערך זה ל0 אם תרצה שהמחיר לא ישתנה.<\/strong>",
+                "required": 1,
+                "conditional_logic": [
+                    [
+                        {
+                            "field": "field_6325f92cb73f7",
+                            "operator": "==",
+                            "value": "true"
+                        }
+                    ]
+                ],
+                "wrapper": {
+                    "width": "",
+                    "class": "",
+                    "id": ""
+                },
+                "default_value": 0,
+                "placeholder": "כמות להוסיף\\מספר שלילי בכדי להוריד",
+                "prepend": "",
+                "append": "₪",
+                "min": "",
+                "max": "",
+                "step": 1
+            },
+            {
+                "key": "field_632627d9de0e9",
+                "label": "מחיר מינימלי",
+                "name": "zap_price_min_checkbox",
+                "type": "button_group",
+                "instructions": "האם תרצה להציב מחיר מינימלי?<br>\r\nמחיר מינימלי: אם המחיר הנמוך ביותר בזאפ יהיה נמוך מערך בשדה זה, אז המחיר יהיה שווה לערך זה.",
+                "required": 1,
+                "conditional_logic": [
+                    [
+                        {
+                            "field": "field_6325f92cb73f7",
+                            "operator": "==",
+                            "value": "true"
+                        }
+                    ]
+                ],
+                "wrapper": {
+                    "width": "",
+                    "class": "",
+                    "id": ""
+                },
+                "choices": {
+                    "false": "כבוי",
+                    "true": "דלוק"
+                },
+                "allow_null": 0,
+                "default_value": "",
+                "layout": "horizontal",
+                "return_format": "value"
+            },
+            {
+                "key": "field_63262764de0e8",
+                "label": "ציין מחיר מינימלי",
+                "name": "zap_price_min",
+                "type": "number",
+                "instructions": "התוכנה לא תשים למוצר זה מחיר הנמוך ממחיר שתקבע בשדה זה.",
+                "required": 1,
+                "conditional_logic": [
+                    [
+                        {
+                            "field": "field_632627d9de0e9",
+                            "operator": "==",
+                            "value": "true"
+                        }
+                    ]
+                ],
+                "wrapper": {
+                    "width": "",
+                    "class": "",
+                    "id": ""
+                },
+                "default_value": "",
+                "placeholder": "ציין מחיר",
+                "prepend": "",
+                "append": "₪",
+                "min": "",
+                "max": "",
+                "step": ""
+            }
+        ],
+        "location": [
+            [
+                {
+                    "param": "post_type",
+                    "operator": "==",
+                    "value": "product"
+                }
+            ]
+        ],
+        "menu_order": 0,
+        "position": "normal",
+        "style": "default",
+        "label_placement": "top",
+        "instruction_placement": "label",
+        "hide_on_screen": "",
+        "active": true,
+        "description": "עדכון מחיר לפי אתר zap.co.il",
+        "show_in_rest": 0
+    }
+]

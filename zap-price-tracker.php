@@ -2,7 +2,7 @@
     /**
         * Plugin Name: Zap Price Tracker for Woocommerce
         * Description: Tracking zap.co.il products prices and sets them to the lowest price!
-        * Version: 1.2.8
+        * Version: 1.4.1
         * Author: LielXD
         * Text Domain: zap-price-tracker
     */
@@ -32,7 +32,8 @@
                 <p>'.$GLOBALS['dead'].'</p>
             </div>';
         });
-        deactivate_plugins('zap-price-tracker/zap-price-tracker.php');
+        deactivate_plugins(plugin_basename(__FILE__));
+        return;
     }
 
     if(function_exists('acf_add_local_field_group')) {
@@ -46,7 +47,7 @@
                     'name' => 'zap_checkbox',
                     'type' => 'button_group',
                     'instructions' => 'בחר באפשרות זאת אם תרצה שמחיר המוצר יתעדכן לפי זאפ,<br>
-        אם תרצה שהמחיר יישאר סטטי(לא ישתנה) אז השאר אפשרות זאת מכובת.',
+        אם תרצה שהמחיר יישאר סטטי(לא ישתנה) אז השאר אפשרות זאת כבויה.',
                     'required' => 1,
                     'conditional_logic' => 0,
                     'wrapper' => array(
@@ -55,7 +56,7 @@
                         'id' => '',
                     ),
                     'choices' => array(
-                        'false' => 'מכובה',
+                        'false' => 'כבוי',
                         'true' => 'דלוק',
                     ),
                     'allow_null' => 0,
@@ -65,14 +66,13 @@
                 ),
                 array(
                     'key' => 'field_632606b5d2315',
-                    'label' => 'ציין מזהה מוצר מאתר zap.co.il',
+                    'label' => 'קישור או מזהה מוצר מאתר zap.co.il',
                     'name' => 'zap_model',
                     'type' => 'text',
-                    'instructions' => 'העתק לשדה זה את מזהה המוצר של זאפ,<br>
-        לדוגמה:<br>
-        <strong>943747</strong><br>
-        תוכלו למצוא את זה בדף המוצר באתר זאפ במיקום הקישור, קישור לדוגמה:<br>
-        https://www.zap.co.il/model.aspx?modelid=<strong>943747</strong>',
+                    'instructions' => 'הדבק את הקישור לדף המוצר בזאפ, או רק את המזהה שלו.<br>
+        קישור לדוגמה:<br>
+        https://www.zap.co.il/model.aspx?modelid=<strong>943747</strong><br>
+        אחרי השמירה יישאר בשדה רק המזהה.',
                     'required' => 1,
                     'conditional_logic' => array(
                         array(
@@ -89,7 +89,7 @@
                         'id' => '',
                     ),
                     'default_value' => '',
-                    'placeholder' => 'מזהה מוצר',
+                    'placeholder' => 'קישור או מזהה מוצר',
                     'prepend' => '',
                     'append' => '',
                     'maxlength' => '',
@@ -150,7 +150,7 @@
                         'id' => '',
                     ),
                     'choices' => array(
-                        'false' => 'מכובה',
+                        'false' => 'כבוי',
                         'true' => 'דלוק',
                     ),
                     'allow_null' => 0,
@@ -187,6 +187,22 @@
                     'max' => '',
                     'step' => '',
                 ),
+                array(
+                    'key' => 'field_zap_status',
+                    'label' => 'מצב העדכון',
+                    'name' => '',
+                    'type' => 'message',
+                    'message' => '',
+                    'conditional_logic' => array(
+                        array(
+                            array(
+                                'field' => 'field_6325f92cb73f7',
+                                'operator' => '==',
+                                'value' => 'true',
+                            ),
+                        ),
+                    ),
+                ),
             ),
             'location' => array(
                 array(
@@ -210,109 +226,183 @@
     }
 ?>
 <?php
-    require_once 'simple_html_dom.php';
+    defined('MAX_FILE_SIZE') || define('MAX_FILE_SIZE', 3000000);
+    require_once __DIR__ . '/simple_html_dom.php';
+    require_once __DIR__ . '/admin.php';
 
-    // Custom filter timer for cron job for info check https://developer.wordpress.org/plugins/cron/understanding-wp-cron-scheduling/
-    add_filter( 'cron_schedules', 'ZapPriceTracker_add_cron_interval' );
-    function ZapPriceTracker_add_cron_interval($schedules) { 
-        $schedules['ZapPriceTracker_Timer'] = array(
-            'interval' => 600,
-            'display'  => esc_html__( 'כל 10 דקות' ), );
-        return $schedules;
+    function ZapPriceTracker_settings() {
+        return wp_parse_args(get_option('ZapPriceTracker_Settings', array()), array(
+            'site_id' => '',
+            'interval' => 60,
+        ));
     }
 
-    // Set timestamp name as written in the custom or built in cron job
-    $timestamp = 'ZapPriceTracker_Timer';
-
-    // Checking if Cron job exist but not at the timestamp we want!
-    $hookName = 'ZapPriceTracker_cron_hook';
-    $hook = wp_get_scheduled_event($hookName);
-    if(isset($hook) && $hook->schedule !== $timestamp) {
-        wp_clear_scheduled_hook($hookName);
-        wp_schedule_event(time(), $timestamp, $hookName);
+    function ZapPriceTracker_model_id($value) {
+        $value = trim((string) $value);
+        if(ctype_digit($value)) {return $value;}
+        if(preg_match('/[?&]modelid=(\d+)/i', $value, $match)) {return $match[1];}
+        return '';
     }
 
-    if(!wp_next_scheduled($hookName)) {
-        wp_schedule_event(time(), $timestamp, $hookName);
-    }
-
-    // Cron Job Setup
-    add_action($hookName, 'UpdateProductsPriceByZap');
-    function UpdateProductsPriceByZap() {
-        set_time_limit(0);
-        
-        $args = array( 'post_type' => 'product', 'posts_per_page' => -1 );
-        $products = get_posts($args);
-        
-        // locating number of products already checked.
-        $option_name = 'ZapPriceTracker_Current';
-        if(!get_option($option_name)) {
-            add_option($option_name, 0);
+    add_filter('acf/validate_value/key=field_632606b5d2315', 'ZapPriceTracker_validate_model', 10, 2);
+    function ZapPriceTracker_validate_model($valid, $value) {
+        if($valid !== true || empty($value)) {return $valid;}
+        if(ZapPriceTracker_model_id($value) === '') {
+            return 'לא נמצא מזהה מוצר. הדבק קישור לדף מוצר בזאפ, או את המזהה עצמו.';
         }
-        
-        // SiteId from Zap
-        $siteid = 8953;
-        
-        // setting up loop limits.
-        $loop_jump = 100;
-        $loop_until = get_option($option_name) + $loop_jump;
-        
-        for($key=get_option($option_name); $key<$loop_until; $key++) {
-            if($key > count($products)) {break;}
-            
-            $product = $products[$key];
-            if(!isset($product)) {continue;}
-            
-            $productId = $product->ID;
-            
-            $checkbox = get_field('zap_checkbox', $productId);
-            $modelId = get_field('zap_model', $productId);
-            
-            if(empty($modelId)) {
-                update_field('zap_checkbox', 'false', $productId);
-                continue;
-            }
+        return $valid;
+    }
 
-            if($checkbox !== 'false' && isset($modelId)) {
-                $page = file_get_html("https://www.zap.co.il/model.aspx?modelid=$modelId");
-                $productsDivs = $page->find('#div_RegularSale', 0);
-                if(!isset($productsDivs)) {continue;}
-                
-                $ZapProducts = $productsDivs->find('[data-total-price]');
-                if(!isset($ZapProducts) || count($ZapProducts) == 0) {continue;}
-                
-                $targetProduct = $ZapProducts[0];
-                if($targetProduct->getAttribute('data-siteid') == $siteid && isset($siteid) && $siteid != false) {
-                    $targetProduct = $ZapProducts[1];
-                }
-                
-                $lowest_price = $targetProduct->getAttribute('data-total-price');
-                if(!isset($lowest_price) || empty($lowest_price)) {continue;}
+    add_filter('acf/update_value/key=field_632606b5d2315', 'ZapPriceTracker_save_model');
+    function ZapPriceTracker_save_model($value) {
+        return ZapPriceTracker_model_id($value);
+    }
 
-                $lowest_price = $lowest_price + get_field('zap_edit_price', $productId);
-                $isSale = get_post_meta($productId, '_sale_price', true);
-                
-                if(get_field('zap_price_min_checkbox', $productId) !== 'false') {
-                    $minPrice = get_field('zap_price_min', $productId);
-                    if($lowest_price <= $minPrice) {
-                        update_post_meta($productId, '_regular_price', $minPrice);
-                        if($isSale == null) {
-                            update_post_meta($productId, '_price', $minPrice);
-                        }
-                    }
-                }
+    add_action('admin_init', 'ZapPriceTracker_schedule_queue');
+    function ZapPriceTracker_schedule_queue() {
+        if(wp_next_scheduled('ZapPriceTracker_cron_hook')) {
+            wp_clear_scheduled_hook('ZapPriceTracker_cron_hook');
+        }
 
-                update_post_meta($productId, '_regular_price', $lowest_price);
-                if($isSale == null) {
-                    update_post_meta($productId, '_price', $lowest_price);
-                }
+        if(!as_has_scheduled_action('ZapPriceTracker_queue')) {
+            as_schedule_recurring_action(time(), 600, 'ZapPriceTracker_queue', array(), 'zap-price-tracker', true);
+        }
+    }
+
+    register_deactivation_hook(__FILE__, 'ZapPriceTracker_deactivate');
+    function ZapPriceTracker_deactivate() {
+        if(function_exists('as_unschedule_all_actions')) {
+            as_unschedule_all_actions('', array(), 'zap-price-tracker');
+        }
+    }
+
+    function ZapPriceTracker_tracked_products() {
+        return get_posts(array(
+            'post_type' => 'product',
+            'posts_per_page' => -1,
+            'fields' => 'ids',
+            'meta_key' => 'zap_checkbox',
+            'meta_value' => 'true',
+        ));
+    }
+
+    function ZapPriceTracker_get_offer($modelId) {
+        $response = wp_remote_get("https://www.zap.co.il/model.aspx?modelid=$modelId", array(
+            'timeout' => 20,
+            'user-agent' => 'ZapPriceTracker/1.4.1',
+        ));
+        if(is_wp_error($response)) {
+            return new WP_Error('connection', 'אין חיבור לזאפ');
+        }
+
+        $code = wp_remote_retrieve_response_code($response);
+        if($code == 404) {return new WP_Error('not_found', 'המוצר לא נמצא בזאפ');}
+        if($code == 403 || $code == 429) {return new WP_Error('blocked', 'זאפ חסמו את הבקשה');}
+        if($code != 200) {return new WP_Error('http', "זאפ החזירו שגיאה $code");}
+
+        $page = str_get_html(wp_remote_retrieve_body($response));
+        if(!$page) {return new WP_Error('page', 'לא ניתן לקרוא את הדף בזאפ');}
+
+        $ZapProducts = $page->find('.compare-items-group[data-group-sale-type=1] .compare-item-row');
+        $known = $page->find('.compare-items-group, .archive-page', 0);
+        $siteid = ZapPriceTracker_settings()['site_id'];
+
+        $offer = null;
+        foreach($ZapProducts as $ZapProduct) {
+            if($siteid && $ZapProduct->getAttribute('data-site-id') == $siteid) {continue;}
+
+            $price = (float) str_replace(',', '', $ZapProduct->getAttribute('data-min-price'));
+            if($price > 0 && (!$offer || $price < $offer['price'])) {
+                $offer = array(
+                    'price' => $price,
+                    'store' => html_entity_decode($ZapProduct->getAttribute('data-site-name'), ENT_QUOTES, 'UTF-8'),
+                );
             }
         }
-        
-        update_option($option_name, $loop_until);
-        
-        if(get_option($option_name) > count($products)) {
-            update_option($option_name, 0);
+        $page->clear();
+
+        if($offer) {return $offer;}
+        if(!$known) {return new WP_Error('markup', 'מבנה הדף בזאפ השתנה, צריך לעדכן את הפלאגין');}
+        return new WP_Error('no_offers', 'אין כרגע הצעות בזאפ');
+    }
+
+    function ZapPriceTracker_update_product($productId) {
+        $wcProduct = wc_get_product($productId);
+        $modelId = ZapPriceTracker_model_id(get_field('zap_model', $productId));
+
+        if($wcProduct->is_type('variable')) {
+            $offer = new WP_Error('variable', 'מוצר עם וריאציות לא נתמך');
+        } elseif($modelId === '') {
+            $offer = new WP_Error('no_model', 'חסר מזהה מוצר של זאפ');
+        } else {
+            $offer = ZapPriceTracker_get_offer($modelId);
+        }
+
+        update_post_meta($productId, '_zap_last_check', time());
+        if(is_wp_error($offer)) {
+            update_post_meta($productId, '_zap_error', $offer->get_error_message());
+            return $offer;
+        }
+
+        $price = max(0, $offer['price'] + (float) get_field('zap_edit_price', $productId));
+        if(get_field('zap_price_min_checkbox', $productId) === 'true') {
+            $price = max($price, (float) get_field('zap_price_min', $productId));
+        }
+
+        $wcProduct->set_regular_price($price);
+        $wcProduct->save();
+
+        update_post_meta($productId, '_zap_price', $offer['price']);
+        update_post_meta($productId, '_zap_store', wp_slash($offer['store']));
+        update_post_meta($productId, '_zap_updated', time());
+        delete_post_meta($productId, '_zap_error');
+        delete_post_meta($productId, '_zap_tries');
+        return true;
+    }
+
+    add_action('ZapPriceTracker_queue', 'ZapPriceTracker_queue_products');
+    function ZapPriceTracker_queue_products() {
+        if(get_transient('ZapPriceTracker_blocked')) {return;}
+
+        $products = ZapPriceTracker_tracked_products();
+        update_meta_cache('post', $products);
+
+        $due_before = time() - ZapPriceTracker_settings()['interval'] * 60 + 300;
+        foreach($products as $productId) {
+            if((int) get_post_meta($productId, '_zap_last_check', true) > $due_before) {continue;}
+            if(as_has_scheduled_action('ZapPriceTracker_update', array($productId), 'zap-price-tracker')) {continue;}
+
+            as_enqueue_async_action('ZapPriceTracker_update', array($productId), 'zap-price-tracker');
+        }
+    }
+
+    add_action('ZapPriceTracker_update', 'ZapPriceTracker_run_update');
+    function ZapPriceTracker_run_update($productId) {
+        if(get_transient('ZapPriceTracker_blocked')) {return;}
+        if(get_post_status($productId) !== 'publish' || get_field('zap_checkbox', $productId) !== 'true') {return;}
+
+        sleep(1);
+        $result = ZapPriceTracker_update_product($productId);
+        if(!is_wp_error($result)) {return;}
+
+        $code = $result->get_error_code();
+        if($code === 'blocked') {
+            set_transient('ZapPriceTracker_blocked', 1, HOUR_IN_SECONDS);
+        }
+
+        $temporary = in_array($code, array('connection', 'http', 'page'));
+        if($temporary) {
+            $tries = (int) get_post_meta($productId, '_zap_tries', true) + 1;
+            if($tries < 3) {
+                update_post_meta($productId, '_zap_tries', $tries);
+                as_schedule_single_action(time() + 300, 'ZapPriceTracker_update', array($productId), 'zap-price-tracker');
+            } else {
+                delete_post_meta($productId, '_zap_tries');
+            }
+        }
+
+        if($temporary || $code === 'blocked' || $code === 'markup') {
+            throw new Exception($result->get_error_message());
         }
     }
 ?>

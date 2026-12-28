@@ -905,7 +905,6 @@ class simple_html_dom_node
 			if ($m[3] !== '') { $m[3] = explode('.', $m[3]); }
 
 			/* Extract attributes (pattern based on the pattern above!)
-
 			 * [0] - full match
 			 * [1] - attribute name
 			 * [2] - attribute expression
